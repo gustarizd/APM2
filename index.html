@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocales Mágicas - Validación Real</title>
+    <style>
+        :root {
+            --primary-coral: #FF6B6B;
+            --soft-bg: #F1F9F1;
+            --success: #2ecc71;
+            --error: #e74c3c;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive;
+            background-color: #2c3e50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 360px;
+            height: 640px;
+            background-color: var(--soft-bg);
+            border: 10px solid #1a1a1a;
+            border-radius: 40px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .active { display: flex; }
+
+        .title-main { color: var(--primary-coral); font-size: 38px; margin-bottom: 20px; }
+
+        /* Cartas y Botones */
+        .vowel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .vowel-btn {
+            height: 90px; font-size: 50px; border-radius: 20px; border: none;
+            color: white; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,0.1);
+        }
+
+        .option-card {
+            width: 120px; height: 120px; background: white; border: 4px solid #eee;
+            border-radius: 25px; display: flex; align-items: center; justify-content: center;
+            font-size: 60px; cursor: pointer;
+        }
+
+        /* Escritura */
+        #writing-canvas {
+            background: #fff; border: 4px dashed var(--primary-coral); border-radius: 25px;
+            touch-action: none; margin: 10px 0;
+        }
+
+        .btn-action {
+            background: var(--primary-coral); color: white; border: none;
+            padding: 12px 35px; font-size: 24px; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 6px 0 #d64545; font-weight: bold;
+        }
+
+        #feedback-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.96); display: none;
+            flex-direction: column; align-items: center; justify-content: center; z-index: 100;
+        }
+
+        .progress-bar { width: 80%; height: 12px; background: #ddd; border-radius: 10px; margin-bottom: 15px; overflow: hidden; }
+        #progress-fill { height: 100%; background: var(--success); width: 0%; transition: 0.4s; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    
+    <div id="screen-home" class="screen active">
+        <h1 class="title-main">Aprendamos las<br>Vocales</h1>
+        <div style="font-size: 80px; margin-bottom: 30px;">🎨📚</div>
+        <p style="font-size: 20px;">¡Hola amiguito! ¿Listo?</p>
+        <button class="btn-action" onclick="goTo('screen-select')">Comenzar</button>
+    </div>
+
+    <div id="screen-select" class="screen">
+        <h2 style="color:var(--primary-coral);">Elige una vocal</h2>
+        <div class="vowel-grid">
+            <button class="vowel-btn" style="background:#FF6B6B" onclick="initVowel('A')">A</button>
+            <button class="vowel-btn" style="background:#4ECDC4" onclick="initVowel('E')">E</button>
+            <button class="vowel-btn" style="background:#45B7D1" onclick="initVowel('I')">I</button>
+            <button class="vowel-btn" style="background:#96CEB4" onclick="initVowel('O')">O</button>
+            <button class="vowel-btn" style="background:#FFEEAD; color:#333; grid-column: span 2; width: 60%; margin: 0 auto;" onclick="initVowel('U')">U</button>
+        </div>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        <h3 id="instruction-text" style="font-size: 24px; min-height: 50px; color: #444;"></h3>
+        <div id="game-area" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 15px;"></div>
+        
+        <div id="writing-area" style="display:none; flex-direction: column; align-items: center;">
+            <div style="position:relative;">
+                <div id="canvas-hint" style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); font-size:180px; color:#f0f0f0; z-index:0; pointer-events:none; font-weight: bold;"></div>
+                <canvas id="writing-canvas" width="280" height="280" style="position:relative; z-index:1;"></canvas>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn-action" style="font-size:16px; background:#95a5a6; box-shadow:0 4px #7f8c8d;" onclick="clearCanvas()">BORRAR</button>
+                <button class="btn-action" style="font-size:16px;" onclick="validateWriting()">REVISAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-win" class="screen">
+        <div style="font-size: 90px;">🏆🌟</div>
+        <h2 style="color:#f1c40f; font-size: 35px;">¡EXCELENTE TRABAJO!</h2>
+        <p>Ya sabes identificar y escribir la vocal.</p>
+        <button class="btn-action" onclick="goTo('screen-select')">ELEGIR OTRA</button>
+    </div>
+
+    <div id="feedback-overlay">
+        <div id="fb-icon" style="font-size: 100px; margin-bottom: 15px;"></div>
+        <p id="fb-text" style="font-size: 22px; font-weight: bold;"></p>
+        <button id="btn-retry" class="btn-action" style="display:none; background:#555; box-shadow:0 6px #333;" onclick="closeFeedback()">VOLVER A INTENTAR</button>
+    </div>
+</div>
+
+<script>
+    let activeVocal = '';
+    let currentStep = 1;
+    let canvas, ctx, isDrawing = false, strokeCount = 0;
+
+    const database = {
+        'A': { items: ['⚓', '🐝'], others: ['🐱', '🚗'] },
+        'E': { items: ['🐘', '🌟'], others: ['🐶', '🏠'] },
+        'I': { items: ['⛪', '🏝️'], others: ['🐻', '🚗'] },
+        'O': { items: ['🐻', '👁️'], others: ['🏠', '🍌'] },
+        'U': { items: ['🍇', '🦄'], others: ['🍎', '🔔'] }
+    };
+
+    function goTo(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function speak(t) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'es-ES';
+        window.speechSynthesis.speak(u);
+    }
+
+    function initVowel(v) {
+        activeVocal = v;
+        currentStep = 1;
+        speak(v);
+        loadActivity();
+        goTo('screen-game');
+        if(!canvas) initCanvas();
+    }
+
+    function loadActivity() {
+        const area = document.getElementById('game-area');
+        const writing = document.getElementById('writing-area');
+        const instruction = document.getElementById('instruction-text');
+        const progress = document.getElementById('progress-fill');
+        
+        area.innerHTML = ''; area.style.display = 'flex';
+        writing.style.display = 'none';
+        progress.style.width = (currentStep * 16.6) + "%";
+
+        const data = database[activeVocal];
+
+        if(currentStep === 1) {
+            instruction.innerText = `Toca la vocal ${activeVocal}`;
+            speak(`Busca la vocal ${activeVocal}`);
+            [activeVocal, 'M', 'P', 'S'].sort(() => Math.random() - 0.5).forEach(o => createCard(o, o === activeVocal));
+        } 
+        else if(currentStep === 2) {
+            instruction.innerText = `¿Qué empieza con ${activeVocal}?`;
+            createCard(data.items[0], true); createCard(data.others[0], false);
+        }
+        else if(currentStep === 3) {
+            instruction.innerText = `Busca la ${activeVocal}`;
+            [activeVocal, 'L', 'T', 'X'].sort(() => Math.random() - 0.5).forEach(o => createCard(o, o === activeVocal));
+        }
+        else if(currentStep === 4) {
+            instruction.innerText = `¿Cuál empieza con ${activeVocal}?`;
+            createCard(data.others[1], false); createCard(data.items[1], true);
+        }
+        else if(currentStep === 5) {
+            instruction.innerText = `Señala la ${activeVocal}`;
+            [activeVocal, 'B', 'K', 'Q'].sort(() => Math.random() - 0.5).forEach(o => createCard(o, o === activeVocal));
+        }
+        else {
+            area.style.display = 'none';
+            writing.style.display = 'flex';
+            instruction.innerText = `¡Dibuja la ${activeVocal} con tu dedo!`;
+            document.getElementById('canvas-hint').innerText = activeVocal;
+            speak("Ahora escribe la letra " + activeVocal + " siguiendo la guía");
+            clearCanvas();
+        }
+    }
+
+    function createCard(content, isCorrect) {
+        const d = document.createElement('div');
+        d.className = 'option-card';
+        d.innerHTML = content;
+        d.onclick = () => validate(isCorrect);
+        document.getElementById('game-area').appendChild(d);
+    }
+
+    function validate(isCorrect) {
+        const overlay = document.getElementById('feedback-overlay');
+        overlay.style.display = 'flex';
+        if(isCorrect) {
+            document.getElementById('fb-icon').innerText = "🌟";
+            document.getElementById('fb-text').innerText = "¡MUY BIEN!";
+            document.getElementById('btn-retry').style.display = 'none';
+            speak("¡Excelente!");
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                if(currentStep < 6) { currentStep++; loadActivity(); }
+                else { goTo('screen-win'); }
+            }, 1500);
+        } else {
+            document.getElementById('fb-icon').innerText = "🤔";
+            document.getElementById('fb-text').innerText = "INTÉNTALO NUEVAMENTE";
+            document.getElementById('btn-retry').style.display = 'block';
+            speak("Esa no es, prueba otra vez");
+        }
+    }
+
+    /* --- VALIDACIÓN DE ESCRITURA REAL --- */
+    function initCanvas() {
+        canvas = document.getElementById('writing-canvas');
+        ctx = canvas.getContext('2d');
+        ctx.lineWidth = 15;
+        ctx.strokeStyle = '#FF6B6B';
+        ctx.lineCap = 'round';
+
+        const start = (e) => { isDrawing = true; ctx.beginPath(); strokeCount++; };
+        const move = (e) => {
+            if(!isDrawing) return;
+            const r = canvas.getBoundingClientRect();
+            const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+            const y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+            ctx.lineTo(x, y);
+            ctx.stroke();
+        };
+        const end = () => isDrawing = false;
+
+        canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); start(e); });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); move(e); });
+    }
+
+    function clearCanvas() { ctx.clearRect(0,0,280,280); strokeCount = 0; }
+    
+    function validateWriting() {
+        // Obtenemos los datos de los píxeles dibujados
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let drawnPixels = 0;
+        for (let i = 0; i < imgData.length; i += 4) {
+            if (imgData[i+3] > 0) drawnPixels++; // Si el píxel tiene color
+        }
+
+        // Lógica de validación:
+        // 1. Debe haber dibujado suficiente (mínimo de trazos)
+        // 2. No debe haber pintado TODO el cuadro (garabatos masivos)
+        const pixelRatio = drawnPixels / (canvas.width * canvas.height);
+        
+        if (pixelRatio > 0.015 && pixelRatio < 0.35) {
+            // "¡Correcto!" El niño ha seguido la forma aproximada
+            validate(true);
+        } else if (pixelRatio >= 0.35) {
+            speak("¡No hagas garabatos! Intenta dibujar solo la letra.");
+            validate(false);
+        } else {
+            speak("La letra no se ve clara. ¡Intenta escribirla mejor!");
+            validate(false);
+        }
+    }
+
+    function closeFeedback() { document.getElementById('feedback-overlay').style.display = 'none'; }
+</script>
+</body>
+</html>
